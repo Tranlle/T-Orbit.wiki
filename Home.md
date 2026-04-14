@@ -10,16 +10,16 @@
 
 | 文档 | 说明 |
 |---|---|
-| [架构概览](./Architecture.md) | 分层结构、各模块职责、服务依赖关系与数据流 |
-| [插件系统](./Plugin-System.md) | 插件契约、生命周期状态机、加载机制与两种接入方式 |
+| [架构概览](https://github.com/Tranlle/TranbokTools/wiki/Architecture) | 分层结构、各模块职责、服务依赖关系与数据流 |
+| [插件系统](https://github.com/Tranlle/TranbokTools/wiki/Plugin-System) | 插件契约、生命周期状态机、加载机制与两种接入方式 |
 
 ### 功能指南
 
 | 文档 | 说明 |
 |---|---|
-| [插件变量管理](./Plugin-Variable-Management.md) | 如何声明变量、在设置页管理键值、在插件中读取 |
-| [自定义主题](./Theme-Customization.md) | JSON 主题格式、全部配色字段参考、`themes/` 目录约定 |
-| [迁移插件指南](./Migration-Plugin.md) | EF Core 迁移插件的完整使用说明与 DesignSettings 格式 |
+| [插件变量管理](https://github.com/Tranlle/TranbokTools/wiki/Plugin-Variable-Management) | 如何声明变量、在设置页管理键值、在插件中读取 |
+| [自定义主题](https://github.com/Tranlle/TranbokTools/wiki/Theme-Customization) | JSON 主题格式、全部配色字段参考、`themes/` 目录约定 |
+| [迁移插件指南](https://github.com/Tranlle/TranbokTools/wiki/Migration-Plugin) | EF Core 迁移插件的完整使用说明与 DesignSettings 格式 |
 
 ### 开发参考
 
