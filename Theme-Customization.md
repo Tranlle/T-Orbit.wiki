@@ -1,6 +1,6 @@
 # 自定义主题
 
-Tranbok.Tools 的主题系统分为两层：
+T-Orbit 的主题系统分为两层：
 
 - **内置调色板**：编译到 `Designer` 程序集中，始终可用
 - **自定义调色板**：运行时从 `themes/*.json` 目录加载，支持热添加
@@ -98,7 +98,7 @@ Tranbok.Tools 的主题系统分为两层：
 
 | Key | 名称 | 基础变体 |
 |---|---|---|
-| `tranbok-dark` | Tranbok Dark | Dark |
+| `torbit-dark` | Tranbok Dark | Dark |
 | *(其他内置板由 BuiltInThemePaletteProvider 提供)* | | |
 
 ---

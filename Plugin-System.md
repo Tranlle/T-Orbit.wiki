@@ -2,13 +2,13 @@
 
 ## ID 命名约定
 
-Tranbok.Tools 要求所有插件 ID 遵循**反向域名命名约定**，格式与 Java 包名、VS Code 扩展 ID、Android 应用包名一致。
+T-Orbit 要求所有插件 ID 遵循**反向域名命名约定**，格式与 Java 包名、VS Code 扩展 ID、Android 应用包名一致。
 
 ### 规则
 
 | 要求 | 示例（合法） | 示例（非法） |
 |---|---|---|
-| 全小写字母、数字、连字符 | `tranbok.settings` | `Tranbok.Settings` |
+| 全小写字母、数字、连字符 | `torbit.settings` | `TOrbit.Settings` |
 | 至少两段，以 `.` 分隔 | `com.example.tool` | `mytool` |
 | 每段不能以连字符开头/结尾 | `my-company.my-plugin` | `my-company.-plugin` |
 
@@ -20,9 +20,10 @@ Tranbok.Tools 要求所有插件 ID 遵循**反向域名命名约定**，格式�
 
 | 插件 | ID |
 |---|---|
-| 设置 | `tranbok.settings` |
-| 插件管理 | `tranbok.plugin-manager` |
-| EF Core 迁移 | `tranbok.migration` |
+| 快捷键 | `torbit.keymap` |
+| 设置 | `torbit.settings` |
+| 插件管理 | `torbit.plugin-manager` |
+| EF Core 迁移 | `torbit.migration` |
 
 ### 第三方插件建议
 
@@ -73,7 +74,7 @@ catalog.Register(plugin, isBuiltIn: true, canDisable: false);
 ```xml
 <PropertyGroup>
   <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-  <OutputPath>../Tranbok.Tools.App/bin/$(Configuration)/net10.0/plugins/MyPlugin/</OutputPath>
+  <OutputPath>../TOrbit.App/bin/$(Configuration)/net10.0/plugins/MyPlugin/</OutputPath>
   <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
 </PropertyGroup>
 ```
@@ -90,7 +91,7 @@ Activator.CreateInstance()    →  State: Discovered
      │
      ▼
 InitializeAsync(context)      →  State: Loaded
-  PluginContext 注入，可访问 Services
+  PluginContext 注入，可访问 Services 与 GetTool<T>()
      │
      ▼
 StartAsync()                  →  State: Running
@@ -126,13 +127,12 @@ public interface IPlugin : IAsyncDisposable
 
 ### 视图接口
 
-实现 `IVisualPlugin` 后，宿主在用户切换到该插件时调用 `GetMainView()` 渲染内容区：
+实现 `IPluginViewProvider` 后，宿主在用户切换到该插件时调用 `GetMainView()` 渲染内容区（View 实例会被缓存，切回时直接复用）：
 
 ```csharp
-// 来自 Tranbok.Tools.Designer
-public interface IVisualPlugin
+public interface IPluginViewProvider
 {
-    Control GetMainView();
+    object GetMainView();
 }
 ```
 
@@ -191,7 +191,7 @@ public abstract class BasePlugin : IPlugin, IPluginViewProvider
 
 ```csharp
 public sealed record PluginDescriptor(
-    string Id,                // 反向域名 ID（如 tranbok.settings）
+    string Id,                // 反向域名 ID（如 torbit.settings）
     string Name,              // 显示名称
     string Version,           // 版本字符串
     string EntryAssembly,     // 程序集名称
@@ -223,11 +223,11 @@ void Register(
     bool canDisable = true,
     string? builtInHint = null);
 
-PluginEntry? Get(string id);
+PluginEntry? Get(string id);  // O(1) 哈希索引查找
 ```
 
 注册时执行两项校验：
-1. ID 是否已存在（重复检测）
+1. ID 是否已存在（重复检测，O(1)）
 2. ID 是否包含 `.`（命名规范快速检查）
 
 > 完整格式校验由 `PluginBaseMetadata.ValidateId()` 在更早的 `CreateDescriptor` 阶段完成。

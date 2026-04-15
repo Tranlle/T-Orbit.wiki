@@ -2,12 +2,12 @@
 
 ## 分层结构
 
-Tranbok.Tools 按照从底到顶的依赖方向组织成五层，每层只能向下依赖：
+T-Orbit 按照从底到顶的依赖方向组织成五层，每层只能向下依赖：
 
 ```
 ┌─────────────────────────────────────────────────────┐
 │                   Plugin.*                          │  具体插件实现层
-│  (Settings / PluginManager / Migration / 自定义...)  │
+│  (Settings / KeyMap / PluginManager / Migration / 自定义...)  │
 ├─────────────────────────────────────────────────────┤
 │                   Designer                          │  统一设计系统层
 │      (主题 · 控件 · 对话框 · 布局 · 调色板)           │
@@ -25,13 +25,13 @@ Tranbok.Tools 按照从底到顶的依赖方向组织成五层，每层只能向
 
 ## 各模块职责
 
-### `Tranbok.Tools.App`
+### `TOrbit.App`
 
 桌面宿主入口。
 
 - 初始化 Avalonia 应用与 DI 容器
 - 配置 `IServiceCollection`：注册 Core 服务、Designer 服务、内置插件单例
-- 同步启动内置插件（`PluginManagerPlugin`、`SettingsPlugin`）
+- 同步启动内置插件（`KeyMapPlugin`、`PluginManagerPlugin`、`SettingsPlugin`）
 - 调用 `IPluginDiscoveryService.LoadAsync` 扫描外部插件目录
 - 创建主窗口 `MainWindow`
 
@@ -39,28 +39,40 @@ Tranbok.Tools 按照从底到顶的依赖方向组织成五层，每层只能向
 
 ---
 
-### `Tranbok.Tools.Core`
+### `TOrbit.Core`
 
-宿主共享服务层，所有插件通过 `PluginContext.Services` 访问这些服务。
+宿主共享服务层，所有插件通过 `PluginContext.GetTool<T>()` 或 `PluginContext.Services` 访问这些服务。
 
 | 服务 | 接口 | 职责 |
 |---|---|---|
-| 插件目录 | `IPluginCatalogService` | 注册、查询已加载插件；检测重复 ID 与命名规范 |
+| 插件目录 | `IPluginCatalogService` | 注册、查询已加载插件；O(1) Id 索引；检测重复 ID 与命名规范 |
 | 插件发现 | `IPluginDiscoveryService` | 扫描目录、反射实例化、调用生命周期 |
-| 应用偏好 | `IAppPreferencesService` | 读写 `app-preferences.json` |
-| 插件变量 | `IPluginVariableService` | 读写 `plugin-variables.json`；回退到元数据默认值 |
+| 存储服务 | `IStorageService` | SQLite KV 存储，支持作用域隔离、加密标记、批量写入、write-through 缓存 |
+| 应用偏好 | `IAppPreferencesService` | 读写 `torbit.app` 作用域下的应用级偏好 |
+| 插件变量 | `IPluginVariableService` | 读写 `vars:{pluginId}` 作用域；回退到元数据默认值；支持批量注入 |
+| 快捷键 | `IKeyMapService` | 注册/分发快捷键；O(1) 按键索引；持久化用户覆盖 |
 | Shell | `IAppShellService` | 暴露宿主名称、工作区路径等 Shell 信息 |
 
-持久化文件：
+**持久化**
 
-| 文件 | 内容 |
+所有数据统一存储于 `%APPDATA%/T-Orbit/t-orbit.db`（SQLite，WAL 模式）：
+
+| 表 | 内容 |
 |---|---|
-| `app-preferences.json` | 字体方案等应用级偏好 |
-| `plugin-variables.json` | 用户配置的插件变量键值对 |
+| `kv_store` | 通用 KV，按 `scope` 隔离（应用偏好、插件变量、插件运行时 KV） |
+| `keymap_bindings` | 用户自定义快捷键覆盖 |
+
+作用域命名规范：
+
+| 用途 | scope |
+|---|---|
+| 应用偏好 | `torbit.app` |
+| 插件变量 | `vars:{pluginId}` |
+| 插件运行时 KV | `kv:{pluginId}` |
 
 ---
 
-### `Tranbok.Tools.Designer`
+### `TOrbit.Designer`
 
 统一 UI 设计系统，所有插件共用同一套视觉规范。
 
@@ -90,7 +102,7 @@ Tranbok.Tools 按照从底到顶的依赖方向组织成五层，每层只能向
 
 ---
 
-### `Tranbok.Tools.Plugin.Core`
+### `TOrbit.Plugin.Core`
 
 插件契约层，是插件与宿主之间的唯一约定边界。
 
@@ -106,9 +118,9 @@ public interface IPlugin : IAsyncDisposable
 }
 
 // 插件提供 Avalonia Control 主视图
-public interface IVisualPlugin
+public interface IPluginViewProvider
 {
-    Control GetMainView();
+    object GetMainView();
 }
 
 // 插件提供页头动作按钮
@@ -144,6 +156,8 @@ Discovered → Loaded → Running → Stopping → Loaded
 - `IsolationMode` — 加载隔离策略
 - `Properties` — 宿主传入的扩展属性
 
+通过 `GetTool<T>()` 获取宿主提供的能力（加密、存储等），是访问宿主服务的推荐方式。
+
 ---
 
 ## 数据流示意
@@ -154,8 +168,10 @@ Discovered → Loaded → Running → Stopping → Loaded
     ▼
 App.OnFrameworkInitializationCompleted()
     │  ├─ ConfigureServices()       注册所有 DI 服务
-    │  ├─ RegisterBuiltInPlugins()  初始化内置插件
-    │  └─ DiscoveryService.Load()   扫描外部插件目录
+    │  ├─ RegisterBuiltInPlugins()  初始化内置插件（KeyMap / PluginManager / Settings）
+    │  ├─ DiscoveryService.Load()   扫描外部插件目录
+    │  ├─ VariableService.InjectAll() 将变量推送至各插件
+    │  └─ KeyMapService.Load()      加载用户快捷键覆盖
     │
     ▼
 MainWindow 加载 → MainViewModel
@@ -163,14 +179,16 @@ MainWindow 加载 → MainViewModel
     │
     ▼
 用户切换插件
-    │  └─ MainViewModel.SelectedPlugin 变化
-    │       └─ IVisualPlugin.GetMainView()  渲染插件内容
+    │  └─ MainViewModel.ActiveNavigation 变化
+    │       └─ IPluginViewProvider.GetMainView()  渲染插件内容（View 缓存复用）
     │
     ▼
-插件通过 PluginContext.Services 访问宿主服务
-    ├─ IPluginVariableService.GetValue()  读取环境变量
-    ├─ IThemeService                      访问主题
-    └─ IDesignerDialogService             弹出对话框
+插件通过 PluginContext 访问宿主能力
+    ├─ GetTool<IPluginStorageTool>()   KV 存储（kv:{pluginId} 作用域隔离）
+    ├─ GetTool<IPluginEncryptionTool>() 加密/解密
+    ├─ Services.GetService<IPluginVariableService>()  读取环境变量
+    ├─ Services.GetService<IThemeService>()           访问主题
+    └─ Services.GetService<IDesignerDialogService>()  弹出对话框
 ```
 
 ---
@@ -179,5 +197,7 @@ MainWindow 加载 → MainViewModel
 
 - **宿主不感知具体插件**：`App` 只知道 `IPlugin` 接口，不引用任何具体插件类
 - **插件间完全隔离**：插件之间不应直接相互引用，共享能力通过 `Core` 服务传递
+- **存储按作用域隔离**：每个插件的 KV 数据限定在自身 scope，无法越界读写
 - **早失败**：插件 ID 格式错误、ID 重复均在注册阶段抛出异常，不会等到运行时才暴露
 - **设计系统集中**：所有 UI 规范在 `Designer` 层统一定义，插件只消费不重新实现
+- **热路径缓存**：KV 读操作优先命中内存缓存；快捷键分发 O(1) 索引；View 切换缓存复用

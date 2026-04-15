@@ -6,7 +6,7 @@
 
 ## 前置条件
 
-- 已克隆并能构建 TranbokTools 仓库
+- 已克隆并能构建 T-Orbit 仓库
 - 了解 C# 与 Avalonia 基础（MVVM、UserControl）
 
 ---
@@ -16,11 +16,11 @@
 在解决方案目录下新建类库项目：
 
 ```bash
-cd TranbokTools
-dotnet new classlib -n Tranbok.Tools.Plugin.MyPlugin -f net10.0
+cd T-Orbit
+dotnet new classlib -n TOrbit.Plugin.MyPlugin -f net10.0
 ```
 
-编辑 `Tranbok.Tools.Plugin.MyPlugin.csproj`：
+编辑 `TOrbit.Plugin.MyPlugin.csproj`：
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -32,9 +32,9 @@ dotnet new classlib -n Tranbok.Tools.Plugin.MyPlugin -f net10.0
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Tranbok.Tools.Plugin.Core\Tranbok.Tools.Plugin.Core.csproj" />
-    <ProjectReference Include="..\Tranbok.Tools.Core\Tranbok.Tools.Core.csproj" />
-    <ProjectReference Include="..\Tranbok.Tools.Designer\Tranbok.Tools.Designer.csproj" />
+    <ProjectReference Include="..\TOrbit.Plugin.Core\TOrbit.Plugin.Core.csproj" />
+    <ProjectReference Include="..\TOrbit.Core\TOrbit.Core.csproj" />
+    <ProjectReference Include="..\TOrbit.Designer\TOrbit.Designer.csproj" />
   </ItemGroup>
 </Project>
 ```
@@ -42,7 +42,7 @@ dotnet new classlib -n Tranbok.Tools.Plugin.MyPlugin -f net10.0
 将项目加入解决方案：
 
 ```bash
-dotnet sln Tranbok.Tools.slnx add Tranbok.Tools.Plugin.MyPlugin/Tranbok.Tools.Plugin.MyPlugin.csproj
+dotnet sln TOrbit.slnx add TOrbit.Plugin.MyPlugin/TOrbit.Plugin.MyPlugin.csproj
 ```
 
 ---
@@ -51,10 +51,10 @@ dotnet sln Tranbok.Tools.slnx add Tranbok.Tools.Plugin.MyPlugin/Tranbok.Tools.Pl
 
 ```csharp
 // MyPluginMetadata.cs
-using Tranbok.Tools.Plugin.Core.Base;
-using Tranbok.Tools.Plugin.Core.Models;
+using TOrbit.Plugin.Core.Base;
+using TOrbit.Plugin.Core.Models;
 
-namespace Tranbok.Tools.Plugin.MyPlugin;
+namespace TOrbit.Plugin.MyPlugin;
 
 public sealed class MyPluginMetadata : PluginBaseMetadata
 {
@@ -93,9 +93,9 @@ public sealed class MyPluginMetadata : PluginBaseMetadata
 // ViewModels/MyViewModel.cs
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Tranbok.Tools.Core.Services;
+using TOrbit.Core.Services;
 
-namespace Tranbok.Tools.Plugin.MyPlugin.ViewModels;
+namespace TOrbit.Plugin.MyPlugin.ViewModels;
 
 public sealed partial class MyViewModel : ObservableObject
 {
@@ -137,9 +137,9 @@ public sealed partial class MyViewModel : ObservableObject
 <!-- Views/MyView.axaml -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Tranbok.Tools.Plugin.MyPlugin.ViewModels"
-             xmlns:designer="using:Tranbok.Tools.Designer.Controls"
-             x:Class="Tranbok.Tools.Plugin.MyPlugin.Views.MyView"
+             xmlns:vm="using:TOrbit.Plugin.MyPlugin.ViewModels"
+             xmlns:designer="using:TOrbit.Designer.Controls"
+             x:Class="TOrbit.Plugin.MyPlugin.Views.MyView"
              x:DataType="vm:MyViewModel">
   <designer:ToolPageLayout>
     <designer:ToolPageLayout.BodyContent>
@@ -174,7 +174,7 @@ public sealed partial class MyViewModel : ObservableObject
 // Views/MyView.axaml.cs
 using Avalonia.Markup.Xaml;
 
-namespace Tranbok.Tools.Plugin.MyPlugin.Views;
+namespace TOrbit.Plugin.MyPlugin.Views;
 
 public partial class MyView : Avalonia.Controls.UserControl
 {
@@ -190,15 +190,15 @@ public partial class MyView : Avalonia.Controls.UserControl
 // MyPlugin.cs
 using Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
-using Tranbok.Tools.Core.Services;
-using Tranbok.Tools.Designer.Abstractions;
-using Tranbok.Tools.Plugin.Core;
-using Tranbok.Tools.Plugin.Core.Abstractions;
-using Tranbok.Tools.Plugin.Core.Base;
-using Tranbok.Tools.Plugin.MyPlugin.ViewModels;
-using Tranbok.Tools.Plugin.MyPlugin.Views;
+using TOrbit.Core.Services;
+using TOrbit.Designer.Abstractions;
+using TOrbit.Plugin.Core;
+using TOrbit.Plugin.Core.Abstractions;
+using TOrbit.Plugin.Core.Base;
+using TOrbit.Plugin.MyPlugin.ViewModels;
+using TOrbit.Plugin.MyPlugin.Views;
 
-namespace Tranbok.Tools.Plugin.MyPlugin;
+namespace TOrbit.Plugin.MyPlugin;
 
 public sealed class MyPlugin : BasePlugin, IVisualPlugin, IPluginHeaderActionsProvider
 {
@@ -288,7 +288,7 @@ catalog.Register(myPlugin, sort: 10);
 <PropertyGroup>
   <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
-  <OutputPath>../Tranbok.Tools.App/bin/$(Configuration)/net10.0/plugins/MyPlugin/</OutputPath>
+  <OutputPath>../TOrbit.App/bin/$(Configuration)/net10.0/plugins/MyPlugin/</OutputPath>
 </PropertyGroup>
 ```
 

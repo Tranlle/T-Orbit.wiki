@@ -1,6 +1,6 @@
 # EF Core 迁移插件
 
-迁移插件（`tranbok.migration`）提供图形化的 EF Core 迁移管理界面，支持多数据库类型与多连接 Profile 配置，旨在于将数据迁移工作区和Domain彻底解耦，移除存在于Domian中Design引用和设计时工厂。
+迁移插件（`torbit.migration`）提供图形化的 EF Core 迁移管理界面，支持多数据库类型与多连接 Profile 配置，旨在于将数据迁移工作区和Domain彻底解耦，移除存在于Domian中Design引用和设计时工厂。
 
 ---
 
@@ -88,7 +88,7 @@
 
 ### 推荐方式：插件变量管理
 
-在**设置 → 插件变量管理**中配置 `tranbok.migration` 插件的变量：
+在**设置 → 插件变量管理**中配置 `torbit.migration` 插件的变量：
 
 | 键名 | 说明 |
 |---|---|

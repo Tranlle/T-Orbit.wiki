@@ -9,7 +9,7 @@
 | 概念 | 说明 |
 |---|---|
 | **变量定义** | 插件在元数据中声明的变量模板：键名、默认值、显示名、说明。来自 `PluginVariableDefinition`，存储于 `PluginDescriptor.VariableDefinitions` |
-| **变量条目** | 用户在设置页实际配置的键值对。来自 `PluginVariableEntry`，持久化到 `plugin-variables.json` |
+| **变量条目** | 用户在设置页实际配置的键值对。来自 `PluginVariableEntry`，持久化到 SQLite `kv_store` 表（scope 格式：`vars:{pluginId}`） |
 | **默认值回退** | 调用 `GetValue` 时，若用户未配置该条目，自动回退到插件元数据中声明的 `DefaultValue` |
 
 ---
@@ -75,8 +75,8 @@ if (string.IsNullOrWhiteSpace(apiKey))
 **`GetValue` 查找顺序**
 
 ```
-1. plugin-variables.json 中是否有 PluginId == id && Key == key 的条目
-         ↓ 有 → 返回用户存储的 Value
+1. SQLite kv_store 中查询 scope = "vars:{pluginId}"、key = key 的行
+         ↓ 有 → 返回用户存储的 Value（若 is_encrypted = 1 则先解密）
          ↓ 无
 2. IPluginCatalogService 中找到该插件的 Descriptor.VariableDefinitions
          ↓ 找到匹配 Key → 返回 DefaultValue
@@ -107,36 +107,33 @@ if (string.IsNullOrWhiteSpace(apiKey))
 
 ### 删除变量
 
-点击变量行右侧的「×」按钮，删除后点击「保存设置」写入磁盘。
+点击变量行右侧的「×」按钮，删除后点击「保存设置」生效。
 
 ### 保存
 
-插件变量的修改（新增、编辑、删除）在点击**「保存设置」**时统一写入 `plugin-variables.json`，与其他设置项一同保存。
+插件变量的修改（新增、编辑、删除）在点击**「保存设置」**时统一写入 SQLite，所有变更在一次事务中批量提交。
 
 ---
 
 ## 持久化格式
 
-变量存储在应用目录下的 `plugin-variables.json`：
+变量存储在应用数据目录下的 SQLite 数据库（`%APPDATA%/T-Orbit/t-orbit.db`）中的 `kv_store` 表：
 
-```json
-{
-  "entries": [
-    {
-      "pluginId": "tranbok.migration",
-      "key": "TRANBOK_DB_CONNECTION",
-      "value": "Server=localhost;Database=MyDb;..."
-    },
-    {
-      "pluginId": "com.example.my-plugin",
-      "key": "MY_API_KEY",
-      "value": "sk-xxxxxxxxxxxxxxxx"
-    }
-  ]
-}
-```
+| 列 | 类型 | 说明 |
+|---|---|---|
+| `scope` | TEXT | `vars:{pluginId}`，如 `vars:torbit.migration` |
+| `key` | TEXT | 变量键名，如 `TRANBOK_DB_CONNECTION` |
+| `value` | TEXT | 存储值；若 `is_encrypted = 1` 则为加密密文 |
+| `is_encrypted` | INTEGER | `0` 明文，`1` 加密存储 |
 
-> **注意**：该文件以明文存储，请勿将含有生产密钥的 `plugin-variables.json` 提交到版本控制。建议在 `.gitignore` 中添加此文件。
+示例行：
+
+| scope | key | value | is_encrypted |
+|---|---|---|---|
+| `vars:torbit.migration` | `TRANBOK_DB_CONNECTION` | `Server=localhost;Database=MyDb;...` | 0 |
+| `vars:com.example.my-plugin` | `MY_API_KEY` | `<encrypted>` | 1 |
+
+> 数据库文件不属于项目代码，无需（也无法）提交到版本控制。敏感变量可标记 `is_encrypted` 由宿主加密后存储。
 
 ---
 
@@ -144,4 +141,4 @@ if (string.IsNullOrWhiteSpace(apiKey))
 
 - 变量声明（`VariableDefinitions`）只是提示，不约束用户。用户可以为任何插件创建任意键
 - 插件 ID 变更后（如从旧命名迁移到反向域名），已存储的条目因 ID 不匹配而失效，需在设置页手动重建
-- `GetValue` 每次调用都从磁盘读取最新存档，适合低频配置读取；频繁调用的场景建议在插件初始化时一次性缓存所需值
+- `GetValue` 每次调用执行单行 SQLite 查询（带写透缓存），性能开销极低；即便如此，频繁调用的场景仍建议在插件初始化时一次性读取并缓存所需值
