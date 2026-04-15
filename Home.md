@@ -31,9 +31,9 @@
 
 ## 快速导航
 
-- **我想运行项目** → 见 [README 快速开始](../../README.md#快速开始)
-- **我想写一个新插件** → 见 [创建插件](./Creating-a-Plugin.md)
-- **我想了解插件 ID 命名规则** → 见 [插件系统 · ID 命名约定](./Plugin-System.md#id-命名约定)
-- **我想给插件配置环境变量** → 见 [插件变量管理](./Plugin-Variable-Management.md)
-- **我想做一个自定义配色主题** → 见 [自定义主题](./Theme-Customization.md)
-- **我想使用 EF Core 迁移功能** → 见 [迁移插件指南](./Migration-Plugin.md)
+- **我想运行项目** → 见 [README 快速开始](https://github.com/Tranlle/T-Orbit?tab=readme-ov-file#%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B)
+- **我想写一个新插件** → 见 [创建插件](https://github.com/Tranlle/T-Orbit/wiki/Creating-a-Plugin)
+- **我想了解插件 ID 命名规则** → 见 [插件系统 · ID 命名约定](https://github.com/Tranlle/T-Orbit/wiki/Plugin-System#id-命名约定)
+- **我想给插件配置环境变量** → 见 [插件变量管理](https://github.com/Tranlle/T-Orbit/wiki/Plugin-Variable-Management)
+- **我想做一个自定义配色主题** → 见 [自定义主题](https://github.com/Tranlle/T-Orbit/wiki/Theme-Customization)
+- **我想使用 EF Core 迁移功能** → 见 [迁移插件指南](https://github.com/Tranlle/T-Orbit/wiki/Migration-Plugin)
