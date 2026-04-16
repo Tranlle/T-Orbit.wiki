@@ -22,7 +22,8 @@ T-Orbit 要求所有插件 ID 遵循**反向域名命名约定**，格式与 Jav
 |---|---|
 | 快捷键 | `torbit.keymap` |
 | 设置 | `torbit.settings` |
-| 插件管理 | `torbit.plugin-manager` |
+| 插件监控 | `torbit.monitor` |
+| 提示词优化 | `torbit.promptor` |
 | EF Core 迁移 | `torbit.migration` |
 
 ### 第三方插件建议

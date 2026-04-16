@@ -26,7 +26,9 @@ T-Orbit 的主题系统分为两层：
   "backgroundBrush":         "#0B1212",
   "surfaceBrush":            "#121A1A",
   "surfaceElevatedBrush":    "#182323",
+  "surfaceHoverBrush":       "#1E2D2A",
   "borderBrush":             "#274240",
+  "borderHoverBrush":        "#306050",
 
   "textPrimaryBrush":        "#F1FBFA",
   "textSecondaryBrush":      "#A7C7C4",
@@ -60,9 +62,9 @@ T-Orbit 的主题系统分为两层：
 
 | 字段 | 作用 |
 |---|---|
-| `accentBrush` | 主强调色，用于按钮、激活态边框、Section 左侧条 |
+| `accentBrush` | 主强调色，用于按钮、激活态边框、选中导航项左侧指示条 |
 | `accentForegroundBrush` | 强调色背景上的前景色（文字/图标） |
-| `accentSubtleBrush` | 淡强调色背景，用于选中列表项等 |
+| `accentSubtleBrush` | 淡强调色背景，用于选中列表项、选中导航项背景等 |
 | `accentSubtleForegroundBrush` | 淡强调色背景上的前景色 |
 
 ### 背景与表面
@@ -70,9 +72,11 @@ T-Orbit 的主题系统分为两层：
 | 字段 | 作用 |
 |---|---|
 | `backgroundBrush` | 最底层窗口背景色 |
-| `surfaceBrush` | 卡片（`.card`）等主要内容面板背景 |
-| `surfaceElevatedBrush` | 悬浮面板（`.panel`）、输入框背景等次级表面 |
+| `surfaceBrush` | 侧边栏等主要面板背景 |
+| `surfaceElevatedBrush` | 卡片、输入框等次级表面背景 |
+| `surfaceHoverBrush` | 鼠标悬停时的表面高亮色（按钮/列表项悬停背景） |
 | `borderBrush` | 所有边框、分割线 |
+| `borderHoverBrush` | 鼠标悬停时的边框高亮色 |
 
 ### 文字
 
@@ -80,7 +84,7 @@ T-Orbit 的主题系统分为两层：
 |---|---|
 | `textPrimaryBrush` | 主要文字、标题 |
 | `textSecondaryBrush` | 次要文字、字段标签（`.field-label`） |
-| `textMutedBrush` | 辅助说明文字（`.caption-muted`） |
+| `textMutedBrush` | 辅助说明文字（`.caption-muted`）、占位符文字 |
 
 ### 语义徽章
 
@@ -96,10 +100,12 @@ T-Orbit 的主题系统分为两层：
 
 ## 内置主题调色板
 
-| Key | 名称 | 基础变体 |
-|---|---|---|
-| `torbit-dark` | Tranbok Dark | Dark |
-| *(其他内置板由 BuiltInThemePaletteProvider 提供)* | | |
+| Key | 名称 | 基础变体 | 说明 |
+|---|---|---|---|
+| `tranbok-dark` | Tranbok Dark | Dark | 默认深色蓝调方案（Obsidian 背景 + 蓝紫强调） |
+| `tranbok-light` | Tranbok Light | Light | 默认浅色清爽方案 |
+| `emerald-dark` | Emerald Dark | Dark | 偏绿色的深色方案 |
+| `violet-dark` | Violet Dark | Dark | 偏紫色的深色方案 |
 
 ---
 
@@ -116,4 +122,5 @@ T-Orbit 的主题系统分为两层：
 - `key` 字段必须全局唯一；若与内置主题 key 相同，自定义主题会被分配到「高级主题方案」下拉列表，不会覆盖内置项
 - JSON 文件必须可被反序列化为 `ThemePalette`；字段名使用 camelCase（由 `JsonNamingPolicy.CamelCase` 处理）
 - 颜色值支持标准 `#RRGGBB` 与 `#AARRGGBB` 格式
+- `surfaceHoverBrush` 和 `borderHoverBrush` 为必填字段；浅色主题应使用较深的颜色值，深色主题使用较浅的值，以确保悬停效果可见
 - 修改 `themes/` 目录中的文件后需重启应用才会重新加载

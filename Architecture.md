@@ -31,7 +31,7 @@ T-Orbit 按照从底到顶的依赖方向组织成五层，每层只能向下依
 
 - 初始化 Avalonia 应用与 DI 容器
 - 配置 `IServiceCollection`：注册 Core 服务、Designer 服务、内置插件单例
-- 同步启动内置插件（`KeyMapPlugin`、`PluginManagerPlugin`、`SettingsPlugin`）
+- 同步启动内置插件（`KeyMapPlugin`、`MonitorPlugin`、`SettingsPlugin`）
 - 调用 `IPluginDiscoveryService.LoadAsync` 扫描外部插件目录
 - 创建主窗口 `MainWindow`
 
@@ -78,22 +78,31 @@ T-Orbit 按照从底到顶的依赖方向组织成五层，每层只能向下依
 
 **主题系统**
 - `IThemeService`：切换深色/浅色、调色板、字体
-- `BuiltInThemePaletteProvider`：内置调色板
+- `BuiltInThemePaletteProvider`：内置调色板（Tranbok Dark / Light、Emerald Dark、Violet Dark）
 - `JsonThemePaletteProvider`：从 `themes/*.json` 加载自定义调色板
 - `ThemePaletteRegistry`：统一注册表
+- `ThemePalette` 模型包含 `SurfaceHoverBrush`、`BorderHoverBrush` 等悬停态色彩令牌，切换调色板时由 `ThemeService.ApplyPalette()` 一并写入应用级 `DynamicResource`
+
+**设计语言**
+
+全窗口沉浸布局（无外边距浮动卡片），Obsidian 深色背景（`#09090D`）+ 蓝紫强调色（`#7B6FFF`）。所有设计令牌以 `TOrbitXxx` 前缀命名（如 `TOrbitAccentBrush`、`TOrbitSurfaceHoverBrush`），通过 `DynamicResource` 在运行时热更新。
 
 **通用控件库**
 
 | 控件 | 用途 |
 |---|---|
 | `ToolPageLayout` | 插件页面的标准三区布局（Header / Body / Footer） |
-| `SectionCard` | 带标题、描述、左侧强调条的内容卡片 |
+| `SectionCard` | 带标题、描述的内容卡片 |
+| `SectionHeader` | 独立区块标题与描述 |
+| `ActionBar` | 状态信息 + 操作按钮的横向工具栏 |
+| `CardTextEditor` | 带标题头部的文本编辑卡片 |
 | `FormField` | 统一的表单字段容器（Label + 描述 + 输入控件） |
 | `SplitWorkspace` | 左右分栏布局 |
 | `EmptyState` | 空状态占位 |
-| `LogViewer` | 日志输出视图 |
+| `LogViewer` | 日志输出视图（标题行 + 滚动日志区） |
 | `StatusBadge` | 状态标签徽章 |
 | `PluginCard` | 插件展示卡片 |
+| `SelectableListCardItem` | 可选中的列表项（含左侧强调条选中态） |
 
 **对话框服务** (`IDesignerDialogService`)
 - `ShowConfirmAsync` — 确认对话框
