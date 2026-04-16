@@ -1,212 +1,156 @@
-# 架构概览
+# Architecture
 
-## 分层结构
+## 分层
 
-T-Orbit 按照从底到顶的依赖方向组织成五层，每层只能向下依赖：
+T-Orbit 当前可按以下层次理解：
 
-```
-┌─────────────────────────────────────────────────────┐
-│                   Plugin.*                          │  具体插件实现层
-│  (Settings / KeyMap / PluginManager / Migration / 自定义...)  │
-├─────────────────────────────────────────────────────┤
-│                   Designer                          │  统一设计系统层
-│      (主题 · 控件 · 对话框 · 布局 · 调色板)           │
-├────────────────────┬────────────────────────────────┤
-│        Core        │        Plugin.Core              │  宿主服务层 / 插件契约层
-│  (插件目录·偏好·    │  (IPlugin · BasePlugin ·       │
-│   变量存储·Shell)   │   PluginDescriptor · 模型)     │
-├────────────────────┴────────────────────────────────┤
-│                     App                             │  宿主入口层
-│          (DI配置 · 插件注册 · 主窗口)                │
-└─────────────────────────────────────────────────────┘
-```
+```text
+TOrbit.App
+  └─ 宿主入口、主窗口、导航、启动与退出协调
 
----
+TOrbit.Core
+  └─ 插件目录、生命周期、变量、快捷键、存储、诊断
 
-## 各模块职责
+TOrbit.Designer
+  └─ 设计系统、主题、复用控件
 
-### `TOrbit.App`
+TOrbit.Plugin.Core
+  └─ 插件契约、基础模型、插件基类
 
-桌面宿主入口。
-
-- 初始化 Avalonia 应用与 DI 容器
-- 配置 `IServiceCollection`：注册 Core 服务、Designer 服务、内置插件单例
-- 同步启动内置插件（`KeyMapPlugin`、`MonitorPlugin`、`SettingsPlugin`）
-- 调用 `IPluginDiscoveryService.LoadAsync` 扫描外部插件目录
-- 创建主窗口 `MainWindow`
-
-关键文件：`App.axaml.cs` · `ViewModels/MainViewModel.cs`
-
----
-
-### `TOrbit.Core`
-
-宿主共享服务层，所有插件通过 `PluginContext.GetTool<T>()` 或 `PluginContext.Services` 访问这些服务。
-
-| 服务 | 接口 | 职责 |
-|---|---|---|
-| 插件目录 | `IPluginCatalogService` | 注册、查询已加载插件；O(1) Id 索引；检测重复 ID 与命名规范 |
-| 插件发现 | `IPluginDiscoveryService` | 扫描目录、反射实例化、调用生命周期 |
-| 存储服务 | `IStorageService` | SQLite KV 存储，支持作用域隔离、加密标记、批量写入、write-through 缓存 |
-| 应用偏好 | `IAppPreferencesService` | 读写 `torbit.app` 作用域下的应用级偏好 |
-| 插件变量 | `IPluginVariableService` | 读写 `vars:{pluginId}` 作用域；回退到元数据默认值；支持批量注入 |
-| 快捷键 | `IKeyMapService` | 注册/分发快捷键；O(1) 按键索引；持久化用户覆盖 |
-| Shell | `IAppShellService` | 暴露宿主名称、工作区路径等 Shell 信息 |
-
-**持久化**
-
-所有数据统一存储于 `%APPDATA%/T-Orbit/t-orbit.db`（SQLite，WAL 模式）：
-
-| 表 | 内容 |
-|---|---|
-| `kv_store` | 通用 KV，按 `scope` 隔离（应用偏好、插件变量、插件运行时 KV） |
-| `keymap_bindings` | 用户自定义快捷键覆盖 |
-
-作用域命名规范：
-
-| 用途 | scope |
-|---|---|
-| 应用偏好 | `torbit.app` |
-| 插件变量 | `vars:{pluginId}` |
-| 插件运行时 KV | `kv:{pluginId}` |
-
----
-
-### `TOrbit.Designer`
-
-统一 UI 设计系统，所有插件共用同一套视觉规范。
-
-**主题系统**
-- `IThemeService`：切换深色/浅色、调色板、字体
-- `BuiltInThemePaletteProvider`：内置调色板（Tranbok Dark / Light、Emerald Dark、Violet Dark）
-- `JsonThemePaletteProvider`：从 `themes/*.json` 加载自定义调色板
-- `ThemePaletteRegistry`：统一注册表
-- `ThemePalette` 模型包含 `SurfaceHoverBrush`、`BorderHoverBrush` 等悬停态色彩令牌，切换调色板时由 `ThemeService.ApplyPalette()` 一并写入应用级 `DynamicResource`
-
-**设计语言**
-
-全窗口沉浸布局（无外边距浮动卡片），Obsidian 深色背景（`#09090D`）+ 蓝紫强调色（`#7B6FFF`）。所有设计令牌以 `TOrbitXxx` 前缀命名（如 `TOrbitAccentBrush`、`TOrbitSurfaceHoverBrush`），通过 `DynamicResource` 在运行时热更新。
-
-**通用控件库**
-
-| 控件 | 用途 |
-|---|---|
-| `ToolPageLayout` | 插件页面的标准三区布局（Header / Body / Footer） |
-| `SectionCard` | 带标题、描述的内容卡片 |
-| `SectionHeader` | 独立区块标题与描述 |
-| `ActionBar` | 状态信息 + 操作按钮的横向工具栏 |
-| `CardTextEditor` | 带标题头部的文本编辑卡片 |
-| `FormField` | 统一的表单字段容器（Label + 描述 + 输入控件） |
-| `SplitWorkspace` | 左右分栏布局 |
-| `EmptyState` | 空状态占位 |
-| `LogViewer` | 日志输出视图（标题行 + 滚动日志区） |
-| `StatusBadge` | 状态标签徽章 |
-| `PluginCard` | 插件展示卡片 |
-| `SelectableListCardItem` | 可选中的列表项（含左侧强调条选中态） |
-
-**对话框服务** (`IDesignerDialogService`)
-- `ShowConfirmAsync` — 确认对话框
-- `ShowPromptAsync` — 输入对话框
-- `ShowSheetAsync` — 自定义内容 Sheet
-
----
-
-### `TOrbit.Plugin.Core`
-
-插件契约层，是插件与宿主之间的唯一约定边界。
-
-**核心接口**
-
-```csharp
-public interface IPlugin : IAsyncDisposable
-{
-    PluginDescriptor Descriptor { get; }
-    ValueTask InitializeAsync(PluginContext context, CancellationToken ct = default);
-    ValueTask StartAsync(CancellationToken ct = default);
-    ValueTask StopAsync(CancellationToken ct = default);
-}
-
-// 插件提供 Avalonia Control 主视图
-public interface IPluginViewProvider
-{
-    object GetMainView();
-}
-
-// 插件提供页头动作按钮
-public interface IPluginHeaderActionsProvider
-{
-    IReadOnlyList<PluginHeaderAction> GetHeaderActions();
-}
+TOrbit.Plugin.*
+  └─ 具体插件实现
 ```
 
-**生命周期状态机**
+依赖方向保持为“上层依赖下层契约，不反向依赖具体插件”。
 
-```
-Discovered → Loaded → Running → Stopping → Loaded
-                                           ↓
-                                        Unloaded
-```
+## 启动流程
 
-| 状态 | 触发时机 |
-|---|---|
-| `Discovered` | 实例创建后 |
-| `Loaded` | `InitializeAsync` 完成后 |
-| `Running` | `StartAsync` 完成后 |
-| `Stopping` | `StopAsync` 执行中 |
-| `Unloaded` | `DisposeAsync` 完成后 |
+当前启动不是在 `App.OnFrameworkInitializationCompleted` 中同步做完所有工作，而是拆成两段：
 
-**插件上下文**
+1. 先创建服务容器和主窗口
+2. 再通过 `AppStartupCoordinator` 异步执行预热任务
 
-`PluginContext` 在 `InitializeAsync` 时注入，携带：
-- `PluginId` — 当前插件 ID
-- `BaseDirectory` — 插件所在目录
-- `Services` — DI 容器（`IServiceProvider`）
-- `HostEnvironment` — 宿主版本、平台、API 版本
-- `IsolationMode` — 加载隔离策略
-- `Properties` — 宿主传入的扩展属性
+预热任务包括：
 
-通过 `GetTool<T>()` 获取宿主提供的能力（加密、存储等），是访问宿主服务的推荐方式。
+- 内置插件注册
+- 外部插件发现与加载
+- 插件变量注入
+- 快捷键覆盖加载
 
----
+这样做的目标是减少 UI 首帧阻塞。
 
-## 数据流示意
+## 关闭流程
 
-```
-用户启动应用
-    │
-    ▼
-App.OnFrameworkInitializationCompleted()
-    │  ├─ ConfigureServices()       注册所有 DI 服务
-    │  ├─ RegisterBuiltInPlugins()  初始化内置插件（KeyMap / PluginManager / Settings）
-    │  ├─ DiscoveryService.Load()   扫描外部插件目录
-    │  ├─ VariableService.InjectAll() 将变量推送至各插件
-    │  └─ KeyMapService.Load()      加载用户快捷键覆盖
-    │
-    ▼
-MainWindow 加载 → MainViewModel
-    │  └─ IPluginCatalogService.Plugins  绑定侧边导航
-    │
-    ▼
-用户切换插件
-    │  └─ MainViewModel.ActiveNavigation 变化
-    │       └─ IPluginViewProvider.GetMainView()  渲染插件内容（View 缓存复用）
-    │
-    ▼
-插件通过 PluginContext 访问宿主能力
-    ├─ GetTool<IPluginStorageTool>()   KV 存储（kv:{pluginId} 作用域隔离）
-    ├─ GetTool<IPluginEncryptionTool>() 加密/解密
-    ├─ Services.GetService<IPluginVariableService>()  读取环境变量
-    ├─ Services.GetService<IThemeService>()           访问主题
-    └─ Services.GetService<IDesignerDialogService>()  弹出对话框
-```
+关闭流程由 `AppShutdownCoordinator` 统一执行：
 
----
+- 逆序遍历已注册插件
+- 停止插件
+- 释放插件
+- 最后释放宿主容器
 
-## 设计原则
+与普通生命周期操作不同，关闭流程现在也复用了每插件执行门控，避免与正在进行的 `Start/Stop/Restart` 并发冲突。
 
-- **宿主不感知具体插件**：`App` 只知道 `IPlugin` 接口，不引用任何具体插件类
-- **插件间完全隔离**：插件之间不应直接相互引用，共享能力通过 `Core` 服务传递
-- **存储按作用域隔离**：每个插件的 KV 数据限定在自身 scope，无法越界读写
-- **早失败**：插件 ID 格式错误、ID 重复均在注册阶段抛出异常，不会等到运行时才暴露
-- **设计系统集中**：所有 UI 规范在 `Designer` 层统一定义，插件只消费不重新实现
-- **热路径缓存**：KV 读操作优先命中内存缓存；快捷键分发 O(1) 索引；View 切换缓存复用
+## 插件生命周期
+
+当前状态模型主要围绕以下阶段：
+
+- `Discovered`
+- `Loaded`
+- `Running`
+- `Stopping`
+- `Faulted`
+- `Unloaded`
+
+普通启停由 `PluginLifecycleService` 管理。
+
+关键约束：
+
+- 同一插件的生命周期操作必须串行
+- 关闭流程与普通生命周期操作共享门控
+- UI 在解析插件视图前会先判断插件是否仍处于已初始化状态
+
+## 关键服务
+
+### `IPluginCatalogService`
+
+职责：
+
+- 保存运行期插件注册表
+- 按 Id 快速查询插件
+- 提供启用插件列表
+
+### `IPluginLifecycleService`
+
+职责：
+
+- 启动、停止、重启插件
+- 记录异常并更新插件状态
+
+### `IPluginExecutionGate`
+
+职责：
+
+- 为每个插件提供独立串行执行门控
+- 被生命周期服务与关闭协调器共享
+
+### `IPluginDiscoveryService`
+
+职责：
+
+- 扫描插件目录
+- 发现清单
+- 按依赖顺序加载插件
+- 汇总加载错误
+
+### `IPluginVariableService`
+
+职责：
+
+- 持久化插件变量
+- 按插件注入变量
+- 提供默认值回退
+
+### `IPluginValidationStatusService`
+
+职责：
+
+- 维护插件级变量校验状态
+- 供设置页发布校验结果
+- 供宿主标题区域显示提醒 tip
+
+### `IAppDiagnosticsService`
+
+职责：
+
+- 收集启动、迁移、插件发现与关闭阶段的告警/错误
+- 供监控页展示应用诊断
+
+## 存储
+
+统一使用 SQLite，数据库路径为：
+
+`%APPDATA%/T-Orbit/t-orbit.db`
+
+主要数据：
+
+- 应用偏好
+- 快捷键绑定
+- 插件变量
+
+## UI 状态同步
+
+当前宿主的主页面状态主要由 `MainViewModel` 管理：
+
+- 导航项构建
+- 当前插件页面视图缓存
+- 当前页头部动作
+- 插件变量提醒 tip
+
+为了避免关闭阶段异常，主界面在解析插件页面或头部动作前，会先判断插件是否仍已初始化。
+
+## 当前值得继续优化的方向
+
+- 将导航列表失效范围收窄，减少整表重建
+- 为启动阶段增加显式“预热中”反馈
+- 为应用诊断增加筛选与清理策略
+- 让更多监控信息以只读状态模型暴露，而不是散落在 ViewModel 中做推导

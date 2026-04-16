@@ -1,234 +1,139 @@
-# 插件系统
+# Plugin System
 
-## ID 命名约定
+## 插件标识
 
-T-Orbit 要求所有插件 ID 遵循**反向域名命名约定**，格式与 Java 包名、VS Code 扩展 ID、Android 应用包名一致。
+插件 Id 使用反向域名风格，例如：
 
-### 规则
+- `torbit.settings`
+- `torbit.monitor`
+- `com.example.my-plugin`
 
-| 要求 | 示例（合法） | 示例（非法） |
-|---|---|---|
-| 全小写字母、数字、连字符 | `torbit.settings` | `TOrbit.Settings` |
-| 至少两段，以 `.` 分隔 | `com.example.tool` | `mytool` |
-| 每段不能以连字符开头/结尾 | `my-company.my-plugin` | `my-company.-plugin` |
+要求：
 
-```
-正则：^[a-z0-9][a-z0-9\-]*(\.[a-z0-9][a-z0-9\-]*)+$
-```
+- 小写
+- 至少两段
+- 使用 `.` 分隔
 
-### 内置插件 ID
+## 插件契约
 
-| 插件 | ID |
-|---|---|
-| 快捷键 | `torbit.keymap` |
-| 设置 | `torbit.settings` |
-| 插件监控 | `torbit.monitor` |
-| 提示词优化 | `torbit.promptor` |
-| EF Core 迁移 | `torbit.migration` |
-
-### 第三方插件建议
-
-使用你控制的域名（或 GitHub 用户名）作为命名空间：
-
-```
-io.github.yourname.plugin-name
-com.yourcompany.tool-name
-```
-
-### 违规时机
-
-ID 格式错误与重复注册均在**开发期**即可发现：
-
-- `PluginBaseMetadata.ValidateId()` 在 `CreateDescriptor` 时调用 → 静态字段初始化阶段即抛出
-- `PluginCatalogService.Register` 再做一道防线 → 运行时注册时校验
-
----
-
-## 插件类型
-
-### 内置插件
-
-由 `App.axaml.cs` 直接实例化并注册，与宿主共享同一 DI 容器。适合平台级功能（设置、管理类）。
-
-```csharp
-// App.axaml.cs — ConfigureServices
-services.AddSingleton<MyPlugin>();
-
-// RegisterBuiltInPluginsAsync
-var plugin = services.GetRequiredService<MyPlugin>();
-await plugin.InitializeAsync(context, ct);
-await plugin.StartAsync(ct);
-catalog.Register(plugin, isBuiltIn: true, canDisable: false);
-```
-
-### 目录插件（外部插件）
-
-构建产物放入 `<AppDir>/plugins/<PluginName>/` 后，宿主在启动时自动扫描并加载：
-
-1. 递归查找 `*.dll`
-2. 反射找到实现 `IPlugin` 的非抽象类型
-3. `Activator.CreateInstance()` 实例化
-4. 按顺序调用 `InitializeAsync` → `StartAsync` → 注册到目录
-
-外部插件通过 `.csproj` 配置输出路径：
-
-```xml
-<PropertyGroup>
-  <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-  <OutputPath>../TOrbit.App/bin/$(Configuration)/net10.0/plugins/MyPlugin/</OutputPath>
-  <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
-</PropertyGroup>
-```
-
----
-
-## 插件生命周期
-
-```
-[程序集加载]
-     │
-     ▼
-Activator.CreateInstance()    →  State: Discovered
-     │
-     ▼
-InitializeAsync(context)      →  State: Loaded
-  PluginContext 注入，可访问 Services 与 GetTool<T>()
-     │
-     ▼
-StartAsync()                  →  State: Running
-  插件开始工作，EnsureView() 通常在此调用
-     │
-     ▼
-（用户禁用或应用关闭）
-     │
-     ▼
-StopAsync()                   →  State: Stopping → Loaded
-     │
-     ▼
-DisposeAsync()                →  State: Unloaded
-```
-
-> **注意**：当前版本"禁用插件"仅将该插件从宿主导航中移除（`IsEnabled = false`），不会真正调用 `StopAsync` 卸载程序集。
-
----
-
-## 插件接口契约
-
-### 基础接口
+核心契约是 `IPlugin`：
 
 ```csharp
 public interface IPlugin : IAsyncDisposable
 {
     PluginDescriptor Descriptor { get; }
-    ValueTask InitializeAsync(PluginContext context, CancellationToken ct = default);
-    ValueTask StartAsync(CancellationToken ct = default);
-    ValueTask StopAsync(CancellationToken ct = default);
+    ValueTask InitializeAsync(PluginContext context, CancellationToken cancellationToken = default);
+    ValueTask StartAsync(CancellationToken cancellationToken = default);
+    ValueTask StopAsync(CancellationToken cancellationToken = default);
 }
 ```
 
-### 视图接口
+常见扩展接口：
 
-实现 `IPluginViewProvider` 后，宿主在用户切换到该插件时调用 `GetMainView()` 渲染内容区（View 实例会被缓存，切回时直接复用）：
+- `IVisualPlugin`
+  表示插件有主页面
 
-```csharp
-public interface IPluginViewProvider
-{
-    object GetMainView();
-}
+- `IPluginViewProvider`
+  提供插件主视图
+
+- `IPluginHeaderActionsProvider`
+  提供页面头部动作按钮
+
+- `IPluginVariableReceiver`
+  接收宿主注入的变量
+
+## 推荐基类
+
+大多数插件直接继承 `BasePlugin`：
+
+- 提供 `Context`
+- 管理 `State`
+- 提供 `CreateDescriptor<TPlugin>()`
+- 暴露 `IsInitialized`
+
+`IsInitialized` 目前也被宿主用于避免在关闭阶段继续拉起已释放插件的页面。
+
+## 生命周期
+
+典型流转：
+
+```text
+Discovered -> Loaded -> Running -> Stopping -> Loaded -> Unloaded
 ```
 
-### 页头动作接口
+异常时可能进入：
 
-实现 `IPluginHeaderActionsProvider` 后，宿主在页面顶部右侧渲染动作按钮（最多显示数个，最后一个 `IsPrimary = true` 的按钮使用强调色）：
-
-```csharp
-public interface IPluginHeaderActionsProvider
-{
-    IReadOnlyList<PluginHeaderAction> GetHeaderActions();
-}
-
-// 示例
-_headerActions =
-[
-    new PluginHeaderAction("重置", _viewModel.ResetCommand),
-    new PluginHeaderAction("保存", _viewModel.SaveCommand, IsPrimary: true),
-];
+```text
+Faulted
 ```
 
----
+## 两种插件接入方式
 
-## BasePlugin 基类
+### 内置插件
 
-直接继承 `BasePlugin` 可获得生命周期管理、`PluginContext` 注入与 `CreateDescriptor` 工厂方法：
+由宿主在 `App` 中注册并初始化。
 
-```csharp
-public abstract class BasePlugin : IPlugin, IPluginViewProvider
-{
-    // 插件可访问的上下文（InitializeAsync 之后才可用）
-    public PluginContext Context { get; }
+适合：
 
-    public PluginState State { get; }
+- 设置页
+- 监控页
+- 快捷键页
 
-    // 工厂方法：从元数据构建 PluginDescriptor，内部调用 ValidateId()
-    protected static PluginDescriptor CreateDescriptor<TPlugin>(
-        PluginBaseMetadata metadata,
-        PluginLoadMode loadMode = PluginLoadMode.Lazy,
-        PluginIsolationMode isolationMode = PluginIsolationMode.AssemblyLoadContext)
-        where TPlugin : IPlugin;
+### 目录插件
 
-    // 子类重写的生命周期钩子
-    protected virtual ValueTask OnInitializeAsync(PluginContext context, CancellationToken ct);
-    protected virtual ValueTask OnStartAsync(CancellationToken ct);
-    protected virtual ValueTask OnStopAsync(CancellationToken ct);
-    protected virtual ValueTask OnDisposeAsync();
-}
-```
+放在：
 
----
+`TOrbit.App/bin/<Configuration>/net10.0/plugins/<PluginName>/`
 
-## PluginDescriptor
+启动时由发现服务加载。
 
-`PluginDescriptor` 是插件的不可变身份标识，由 `CreateDescriptor` 从元数据构建：
+适合：
 
-```csharp
-public sealed record PluginDescriptor(
-    string Id,                // 反向域名 ID（如 torbit.settings）
-    string Name,              // 显示名称
-    string Version,           // 版本字符串
-    string EntryAssembly,     // 程序集名称
-    string EntryType,         // 完整类型名
-    string? Description,
-    string? Author,
-    string? Icon,             // Material Icon 名称
-    string? Tags,             // 逗号分隔标签
-    PluginLoadMode LoadMode,
-    PluginIsolationMode IsolationMode,
-    IReadOnlyList<PluginVariableDefinition>? VariableDefinitions);  // 见「插件变量管理」
-```
+- 独立功能插件
+- 外部团队插件
+- 低耦合扩展能力
 
----
+## 目录插件加载流程
 
-## PluginCatalogService
+1. 扫描插件目录
+2. 读取清单
+3. 解析依赖顺序
+4. 创建插件实例
+5. 调用 `InitializeAsync`
+6. 按配置决定是否启动
+7. 注册到插件目录
 
-`IPluginCatalogService` 是运行时插件注册表，提供：
+加载错误会被记录到应用诊断。
 
-```csharp
-IReadOnlyList<PluginEntry> Plugins { get; }
-IEnumerable<PluginEntry> EnabledPlugins { get; }
+## 生命周期串行化
 
-void Register(
-    IPlugin plugin,
-    bool enabledByDefault = true,
-    int? sort = null,
-    bool isBuiltIn = false,
-    bool canDisable = true,
-    string? builtInHint = null);
+当前实现里，同一插件的执行由 `IPluginExecutionGate` 串行化。
 
-PluginEntry? Get(string id);  // O(1) 哈希索引查找
-```
+覆盖范围：
 
-注册时执行两项校验：
-1. ID 是否已存在（重复检测，O(1)）
-2. ID 是否包含 `.`（命名规范快速检查）
+- `Start`
+- `Stop`
+- `Restart`
+- 应用关闭时的停止与释放
 
-> 完整格式校验由 `PluginBaseMetadata.ValidateId()` 在更早的 `CreateDescriptor` 阶段完成。
+这解决了一个关键问题：插件在重启过程中，应用关闭不再和它并发争抢同一个实例。
+
+## 宿主与插件的边界
+
+插件通过 `PluginContext` 获取宿主能力，不应直接跨插件调用。
+
+常见宿主能力：
+
+- 存储
+- 加密
+- 变量服务
+- 主题服务
+- 对话框服务
+
+## 页面与头部动作
+
+如果插件实现 `IPluginViewProvider`，宿主会在导航切换时请求页面视图。
+
+如果插件实现 `IPluginHeaderActionsProvider`，宿主会在页面头部右侧展示动作按钮。
+
+当前宿主会缓存插件页面视图，但在插件状态变化、错误变化、启用状态变化时会做必要失效。

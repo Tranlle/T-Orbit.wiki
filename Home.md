@@ -1,39 +1,36 @@
 # T-Orbit Wiki
 
-欢迎来到 T-Orbit 的 Wiki。本 Wiki 覆盖架构设计、插件开发、功能配置等方面的详细说明。
-
----
+T-Orbit 是一个插件化桌面工具宿主。Wiki 用于说明当前架构、插件系统、变量管理、主题系统和插件开发方式。
 
 ## 文档索引
 
 ### 核心概念
 
-| 文档 | 说明 |
-|---|---|
-| [架构概览](https://github.com/Tranlle/T-Orbit/wiki/Architecture) | 分层结构、各模块职责、服务依赖关系与数据流 |
-| [插件系统](https://github.com/Tranlle/T-Orbit/wiki/Plugin-System) | 插件契约、生命周期状态机、加载机制与两种接入方式 |
+- [Architecture](https://github.com/Tranlle/T-Orbit/wiki/Architecture)
+  说明宿主分层、启动流程、关闭流程、诊断通道和关键服务边界。
 
-### 功能指南
+- [Plugin System](https://github.com/Tranlle/T-Orbit/wiki/Plugin-System)
+  说明插件契约、生命周期、加载方式、目录插件结构和插件执行门控。
 
-| 文档 | 说明 |
-|---|---|
-| [插件变量管理](https://github.com/Tranlle/T-Orbit/wiki/Plugin-Variable-Management) | 如何声明变量、在设置页管理键值、在插件中读取 |
-| [自定义主题](https://github.com/Tranlle/T-Orbit/wiki/Theme-Customization) | JSON 主题格式、全部配色字段参考、`themes/` 目录约定 |
-| [迁移插件指南](https://github.com/Tranlle/T-Orbit/wiki/Migration-Plugin) | EF Core 迁移插件的完整使用说明与 DesignSettings 格式 |
+### 功能说明
 
-### 开发参考
+- [Plugin Variable Management](https://github.com/Tranlle/T-Orbit/wiki/Plugin-Variable-Management)
+  说明变量声明、设置页管理、运行期注入和插件级提醒。
 
-| 文档 | 说明 |
-|---|---|
-| [创建插件](./Creating-a-Plugin.md) | 从零创建一个完整插件的分步教程 |
+- [Theme Customization](https://github.com/Tranlle/T-Orbit/wiki/Theme-Customization)
+  说明主题目录、调色板和扩展方式。
 
----
+- [Migration Plugin](https://github.com/Tranlle/T-Orbit/wiki/Migration-Plugin)
+  说明迁移插件的连接配置、变量注入和使用方式。
 
-## 快速导航
+### 开发指南
 
-- **我想运行项目** → 见 [README 快速开始](https://github.com/Tranlle/T-Orbit?tab=readme-ov-file#%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B)
-- **我想写一个新插件** → 见 [创建插件](https://github.com/Tranlle/T-Orbit/wiki/Creating-a-Plugin)
-- **我想了解插件 ID 命名规则** → 见 [插件系统 · ID 命名约定](https://github.com/Tranlle/T-Orbit/wiki/Plugin-System#id-命名约定)
-- **我想给插件配置环境变量** → 见 [插件变量管理](https://github.com/Tranlle/T-Orbit/wiki/Plugin-Variable-Management)
-- **我想做一个自定义配色主题** → 见 [自定义主题](https://github.com/Tranlle/T-Orbit/wiki/Theme-Customization)
-- **我想使用 EF Core 迁移功能** → 见 [迁移插件指南](https://github.com/Tranlle/T-Orbit/wiki/Migration-Plugin)
+- [Creating a Plugin](https://github.com/Tranlle/T-Orbit/wiki/Creating-a-Plugin)
+  从零创建一个插件的最短路径。
+
+## 推荐阅读顺序
+
+1. 先看 [Architecture](https://github.com/Tranlle/T-Orbit/wiki/Architecture)
+2. 再看 [Plugin System](https://github.com/Tranlle/T-Orbit/wiki/Plugin-System)
+3. 开发配置型插件时看 [Plugin Variable Management](https://github.com/Tranlle/T-Orbit/wiki/Plugin-Variable-Management)
+4. 要接入新插件时看 [Creating a Plugin](https://github.com/Tranlle/T-Orbit/wiki/Creating-a-Plugin)
