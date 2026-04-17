@@ -1,5 +1,12 @@
 # Plugin System
 
+相关文档：
+
+- [Wiki Home](https://github.com/Tranlle/T-Orbit/wiki/Home)
+- [Architecture](https://github.com/Tranlle/T-Orbit/wiki/Architecture)
+- [Plugin Variable Management](https://github.com/Tranlle/T-Orbit/wiki/Plugin-Variable-Management)
+- [Creating a Plugin](https://github.com/Tranlle/T-Orbit/wiki/Creating-a-Plugin)
+
 ## 插件标识
 
 插件 Id 使用反向域名风格，例如：
@@ -39,6 +46,15 @@ public interface IPlugin : IAsyncDisposable
 - `IPluginHeaderActionsProvider`
   提供页面头部动作按钮
 
+- `IPluginPageHeaderProvider`
+  提供页面头部上下文、指标和徽标
+
+- `IHomeReportPlugin`
+  向首页注册一个或多个报表
+
+- `IHomeReportProvider`
+  返回单个报表定义
+
 - `IPluginVariableReceiver`
   接收宿主注入的变量
 
@@ -50,6 +66,7 @@ public interface IPlugin : IAsyncDisposable
 - 管理 `State`
 - 提供 `CreateDescriptor<TPlugin>()`
 - 暴露 `IsInitialized`
+- 默认实现 `IPluginViewProvider`
 
 `IsInitialized` 目前也被宿主用于避免在关闭阶段继续拉起已释放插件的页面。
 
@@ -136,4 +153,24 @@ Faulted
 
 如果插件实现 `IPluginHeaderActionsProvider`，宿主会在页面头部右侧展示动作按钮。
 
+如果插件实现 `IPluginPageHeaderProvider`，宿主会在标题区域展示上下文、指标和状态徽标。
+
 当前宿主会缓存插件页面视图，但在插件状态变化、错误变化、启用状态变化时会做必要失效。
+
+## 首页报表扩展
+
+如果插件实现 `IHomeReportPlugin`，可以为 `torbit.home` 首页提供报表内容。
+
+典型过程：
+
+1. 插件返回一个或多个 `IHomeReportProvider`
+2. Provider 生成 `HomeReportDefinition`
+3. 宿主在 `HomeReports` 启动步骤中完成注册
+4. 首页插件读取注册表并渲染报表卡片
+
+约束建议：
+
+- 报表定义的 `Id` 要稳定
+- `SourcePluginId` 应填写来源插件 Id
+- `ViewFactory` 应返回可重复创建或安全复用的视图
+- 禁止跨插件直接访问别的插件内部状态

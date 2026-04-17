@@ -1,5 +1,12 @@
 # Plugin Variable Management
 
+相关文档：
+
+- [Wiki Home](https://github.com/Tranlle/T-Orbit/wiki/Home)
+- [Architecture](https://github.com/Tranlle/T-Orbit/wiki/Architecture)
+- [Plugin System](https://github.com/Tranlle/T-Orbit/wiki/Plugin-System)
+- [Creating a Plugin](https://github.com/Tranlle/T-Orbit/wiki/Creating-a-Plugin)
+
 ## 目标
 
 插件变量管理用于解决三类问题：

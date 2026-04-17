@@ -1,5 +1,11 @@
 # Migration Plugin
 
+相关文档：
+
+- [Wiki Home](https://github.com/Tranlle/T-Orbit/wiki/Home)
+- [Plugin Variable Management](https://github.com/Tranlle/T-Orbit/wiki/Plugin-Variable-Management)
+- [Creating a Plugin](https://github.com/Tranlle/T-Orbit/wiki/Creating-a-Plugin)
+
 `torbit.migration` 是当前仓库中的 EF Core 迁移插件。
 
 ## 提供的能力

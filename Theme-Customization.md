@@ -1,5 +1,11 @@
 # Theme Customization
 
+相关文档：
+
+- [Wiki Home](https://github.com/Tranlle/T-Orbit/wiki/Home)
+- [Architecture](https://github.com/Tranlle/T-Orbit/wiki/Architecture)
+- [Plugin System](https://github.com/Tranlle/T-Orbit/wiki/Plugin-System)
+
 T-Orbit 使用 `TOrbit.Designer` 统一管理主题与调色板。
 
 ## 主题来源

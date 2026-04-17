@@ -2,6 +2,13 @@
 
 本文给出一个接入新插件的最短路径。
 
+相关文档：
+
+- [Wiki Home](https://github.com/Tranlle/T-Orbit/wiki/Home)
+- [Architecture](https://github.com/Tranlle/T-Orbit/wiki/Architecture)
+- [Plugin System](https://github.com/Tranlle/T-Orbit/wiki/Plugin-System)
+- [Plugin Variable Management](https://github.com/Tranlle/T-Orbit/wiki/Plugin-Variable-Management)
+
 ## 1. 创建项目
 
 ```bash
@@ -124,7 +131,49 @@ public IReadOnlyList<PluginHeaderAction> GetHeaderActions()
 }
 ```
 
-## 9. 开发建议
+## 9. 如果需要页头摘要
+
+实现 `IPluginPageHeaderProvider`：
+
+```csharp
+public PluginPageHeaderModel? GetPageHeader()
+{
+    return new PluginPageHeaderModel
+    {
+        Context = "最近一次同步成功",
+        Metrics =
+        [
+            new PluginPageHeaderMetric { Label = "任务数", Value = "12" }
+        ],
+        Badges =
+        [
+            new PluginPageHeaderBadge { Text = "Ready", Tone = PluginPageHeaderTone.Success }
+        ]
+    };
+}
+```
+
+当页头内容会变化时，同时触发 `HeaderChanged` 事件，让宿主刷新头部区域。
+
+## 10. 如果需要首页报表
+
+实现 `IHomeReportPlugin`：
+
+```csharp
+public IEnumerable<IHomeReportProvider> GetHomeReports()
+{
+    yield return new MyReportProvider();
+}
+```
+
+报表定义至少应包含：
+
+- 稳定的 `Id`
+- 可读的 `Title`
+- 来源插件 `SourcePluginId`
+- 用于渲染内容的 `ViewFactory`
+
+## 11. 开发建议
 
 - 把 `EnsureView()` 做成惰性初始化
 - 在 `OnDisposeAsync()` 中清理缓存视图和 ViewModel

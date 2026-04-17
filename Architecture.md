@@ -1,5 +1,12 @@
 # Architecture
 
+相关文档：
+
+- [Wiki Home](https://github.com/Tranlle/T-Orbit/wiki/Home)
+- [Plugin System](https://github.com/Tranlle/T-Orbit/wiki/Plugin-System)
+- [Plugin Variable Management](https://github.com/Tranlle/T-Orbit/wiki/Plugin-Variable-Management)
+- [Creating a Plugin](https://github.com/Tranlle/T-Orbit/wiki/Creating-a-Plugin)
+
 ## 分层
 
 T-Orbit 当前可按以下层次理解：
@@ -36,6 +43,7 @@ TOrbit.Plugin.*
 - 外部插件发现与加载
 - 插件变量注入
 - 快捷键覆盖加载
+- 首页报表注册
 
 这样做的目标是减少 UI 首帧阻塞。
 
@@ -118,6 +126,22 @@ TOrbit.Plugin.*
 - 供设置页发布校验结果
 - 供宿主标题区域显示提醒 tip
 
+### `IHomeReportRegistry`
+
+职责：
+
+- 保存当前首页可展示的报表定义
+- 按插件来源移除和重建报表集合
+- 为首页插件提供聚合结果
+
+### `IHomeReportRegistrationService`
+
+职责：
+
+- 监听插件目录变化和启用状态变化
+- 从实现 `IHomeReportPlugin` 的插件收集报表
+- 只保留当前可展示的报表定义
+
 ### `IAppDiagnosticsService`
 
 职责：
@@ -137,6 +161,16 @@ TOrbit.Plugin.*
 - 快捷键绑定
 - 插件变量
 
+## 首页报表链路
+
+当前首页不是写死的静态欢迎页，而是一个报表聚合入口：
+
+1. 启动阶段完成插件发现、变量注入和快捷键加载后，执行 `HomeReports`
+2. `IHomeReportRegistrationService` 扫描已启用插件
+3. 若插件实现 `IHomeReportPlugin`，则收集其 `IHomeReportProvider`
+4. `IHomeReportRegistry` 汇总 `HomeReportDefinition`
+5. `torbit.home` 读取注册表并按分组、排序渲染首页内容
+
 ## UI 状态同步
 
 当前宿主的主页面状态主要由 `MainViewModel` 管理：
@@ -147,6 +181,12 @@ TOrbit.Plugin.*
 - 插件变量提醒 tip
 
 为了避免关闭阶段异常，主界面在解析插件页面或头部动作前，会先判断插件是否仍已初始化。
+
+插件页面头部还可以通过 `IPluginPageHeaderProvider` 输出：
+
+- 上下文文本
+- 指标项
+- 状态徽标
 
 ## 当前值得继续优化的方向
 
