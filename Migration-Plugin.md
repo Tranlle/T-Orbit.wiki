@@ -1,5 +1,7 @@
 # Migration Plugin
 
+[English Version](https://github.com/Tranlle/T-Orbit/wiki/Migration-Plugin-en)
+
 相关文档：
 
 - [Wiki Home](https://github.com/Tranlle/T-Orbit/wiki/Home)

@@ -1,5 +1,7 @@
 # Creating a Plugin
 
+[English Version](https://github.com/Tranlle/T-Orbit/wiki/Creating-a-Plugin-en)
+
 本文给出一个接入新插件的最短路径。
 
 相关文档：

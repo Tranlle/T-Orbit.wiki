@@ -1,5 +1,7 @@
 # Architecture
 
+[English Version](https://github.com/Tranlle/T-Orbit/wiki/Architecture-en)
+
 相关文档：
 
 - [Wiki Home](https://github.com/Tranlle/T-Orbit/wiki/Home)

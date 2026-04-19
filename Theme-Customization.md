@@ -1,5 +1,7 @@
 # Theme Customization
 
+[English Version](https://github.com/Tranlle/T-Orbit/wiki/Theme-Customization-en)
+
 相关文档：
 
 - [Wiki Home](https://github.com/Tranlle/T-Orbit/wiki/Home)

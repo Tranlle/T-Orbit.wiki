@@ -1,5 +1,7 @@
 # T-Orbit Wiki
 
+[English Version](https://github.com/Tranlle/T-Orbit/wiki/Home-en)
+
 T-Orbit 是一个插件化桌面工具宿主。Wiki 用于说明当前架构、插件系统、变量管理、主题系统和插件开发方式。
 
 相关入口：

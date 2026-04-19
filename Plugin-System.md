@@ -1,5 +1,7 @@
 # Plugin System
 
+[English Version](https://github.com/Tranlle/T-Orbit/wiki/Plugin-System-en)
+
 相关文档：
 
 - [Wiki Home](https://github.com/Tranlle/T-Orbit/wiki/Home)
